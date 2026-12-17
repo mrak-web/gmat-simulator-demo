@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GMAT Focus Simulator (Demo)</title>
+<link href="https://fonts.googleapis.com/css2?family=Georgia&family=Arial:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gmat-dark:#1a1a2e; --gmat-teal:#0099a8; --gmat-teal2:#007a87;
+  --gmat-white:#ffffff; --gmat-border:#cccccc; --gmat-text:#222222;
+  --gmat-yellow:#ffff00; --gmat-green:#2e8b2e; --gmat-radio:#0066cc;
+  --bg:#0f0f13; --bg2:#16161d; --bg3:#1e1e28;
+  --b:#2a2a38; --b2:#3a3a50;
+  --t:#e8e6f0; --t2:#9996b0; --t3:#5e5c72;
+  --ac:#7c6fcd; --ac2:#9d93e8; --gl:#7c6fcd44;
+  --gn:#3ecf8e; --gnb:#3ecf8e18; --gnbr:#3ecf8e44;
+  --rd:#f0614a; --rdb:#f0614a18; --rdbr:#f0614a44;
+  --am:#f0a030; --amb:#f0a03018;
+  --pu:#b36fe8; --pub:#b36fe814;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--t);min-height:100vh;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#eee}::-webkit-scrollbar-thumb{background:#aaa;border-radius:3px}
+.view{display:none;min-height:100vh}.view.active{display:flex;flex-direction:column}
+/* ── TEST ── */
+#test{background:#fff;color:var(--gmat-text);flex-direction:column;height:100vh;overflow:hidden;font-family:Arial,sans-serif}
+.gmat-header{background:var(--gmat-dark);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:44px;flex-shrink:0}
+.gmat-header-title{font-size:15px;font-weight:bold;letter-spacing:.02em}
+.gmat-q-counter{font-size:14px;font-weight:bold;display:flex;align-items:center;gap:6px}
+.gmat-section-bar{background:var(--gmat-teal);color:white;padding:5px 20px;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.gmat-timer-inline{font-size:13px;font-weight:normal;display:flex;align-items:center;gap:6px}
+.gmat-timer-inline.warn{color:#ffe066}.gmat-timer-inline.danger{color:#ff8888;animation:pr 1s infinite}
+@keyframes pr{0%,100%{opacity:1}50%{opacity:.5}}
+.gmat-content{flex:1;display:grid;grid-template-columns:1fr;overflow:hidden;background:white}
+.gmat-content.split{grid-template-columns:50% 50%}
+.gmat-passage{border-right:1px solid var(--gmat-border);overflow-y:auto;padding:28px 32px;font-family:Georgia,serif;font-size:14.5px;line-height:1.75;color:var(--gmat-text)}
+.gmat-passage p{margin-bottom:1em;line-height:1.8}
+.gmat-qpane{overflow-y:auto;padding:20px 28px 60px 28px;display:flex;flex-direction:column}
+.gmat-cr-pane{overflow-y:auto;padding:28px 40px 60px 40px;width:100%}
+.gmat-q-indicator{display:flex;align-items:flex-start;gap:8px;margin-bottom:14px}
+.gmat-check{font-size:15px;flex-shrink:0;margin-top:2px;line-height:1}
+.gmat-q-text{font-family:Arial,sans-serif;font-size:14.5px;line-height:1.65;color:var(--gmat-text)}
+.gmat-cr-body{font-family:Georgia,serif;font-size:14.5px;line-height:1.75;color:var(--gmat-text);margin-bottom:20px}
+.gmat-cr-stem{font-family:Arial,sans-serif;font-size:14.5px;line-height:1.65;color:var(--gmat-text);margin-bottom:18px}
+.gmat-options{display:flex;flex-direction:column;gap:0}
+.gmat-option{display:flex;align-items:flex-start;gap:14px;padding:8px 10px 8px 24px;cursor:pointer;border-radius:2px;transition:background .1s;font-size:14px;line-height:1.55;color:var(--gmat-text);font-family:Arial,sans-serif;border:none;background:transparent;text-align:left;width:100%}
+.gmat-option:hover{background:#f0f8ff}.gmat-option.selected-review{background:var(--gmat-yellow)}
+.gmat-radio{flex-shrink:0;width:16px;height:16px;border-radius:50%;border:2px solid #888;display:flex;align-items:center;justify-content:center;margin-top:2px;background:white}
+.gmat-radio.filled{border-color:var(--gmat-radio)}.gmat-radio.filled::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--gmat-radio)}
+.gmat-bookmark-row{display:flex;align-items:center;justify-content:flex-end;margin-bottom:8px}
+.gmat-bookmark-btn{display:flex;align-items:center;gap:5px;background:none;border:1px solid #ccc;border-radius:3px;padding:4px 10px;font-size:12px;cursor:pointer;color:#666;font-family:Arial,sans-serif;transition:all .15s}
+.gmat-bookmark-btn:hover{border-color:#0066cc;color:#0066cc}.gmat-bookmark-btn.bookmarked{border-color:#cc7700;color:#cc7700;background:#fff8ee}
+.gmat-footer{background:var(--gmat-dark);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:44px;flex-shrink:0}
+.gmat-footer-left{display:flex;align-items:center;gap:8px}.gmat-footer-right{display:flex;align-items:center;gap:6px}
+.gmat-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 14px;border-radius:3px;border:1px solid transparent;font-family:Arial,sans-serif;font-size:13px;font-weight:bold;cursor:pointer;transition:all .15s;white-space:nowrap}
+.gmat-btn-ghost{background:transparent;color:white;border-color:transparent}.gmat-btn-ghost:hover{background:rgba(255,255,255,.12)}
+.gmat-btn-nav{background:#3a3a5a;color:white;border-color:#555}.gmat-btn-nav:hover{background:#4a4a6a}.gmat-btn-nav:disabled{opacity:.35;cursor:not-allowed}
+.gmat-btn-primary{background:var(--gmat-teal);color:white;border-color:var(--gmat-teal2)}.gmat-btn-primary:hover{background:var(--gmat-teal2)}
+.gmat-btn-exit{background:#aa1111;color:white;border-color:#880000}.gmat-btn-exit:hover{background:#cc1111}
+.gmat-progress-strip{display:flex;gap:3px;flex-wrap:nowrap;overflow:hidden;max-width:400px}
+.gmat-progress-dot{width:14px;height:8px;border-radius:2px;background:#444;flex-shrink:0;transition:background .15s;cursor:pointer}
+.gmat-progress-dot.ans{background:var(--gmat-teal)}.gmat-progress-dot.cur{background:#aaa}.gmat-progress-dot.bkm{background:#cc7700}
+.ds-label{display:inline-block;font-size:11px;background:#e8f4f8;color:#007a87;border:1px solid #b0d8e0;border-radius:3px;padding:1px 7px;margin-bottom:10px;font-weight:bold;font-family:Arial,sans-serif}
+.ds-statements{background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:12px 16px;margin:12px 0;font-family:Georgia,serif;font-size:14px;line-height:1.7}
+.ds-statements p{margin-bottom:6px}.topic-tag{font-size:11px;display:inline-block;padding:1px 7px;border-radius:10px;margin-bottom:10px;background:#eee;color:#555;border:1px solid #ddd;font-family:'Courier New',monospace}
+/* ── BREAK ── */
+#mock-break{background:var(--gmat-dark);color:white;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+/* ── REVIEW TABLE ── */
+#review-table{background:white;color:var(--gmat-text);font-family:Arial,sans-serif}
+.rtbl-body{padding:20px 36px;max-width:900px;margin:0 auto;flex:1;overflow-y:auto}
+.rtbl-intro{font-size:13.5px;line-height:1.6;margin-bottom:14px;color:#333}
+.rtbl-changes{font-size:13px;color:#555;margin-bottom:14px;padding:7px 12px;background:#f5f8ff;border:1px solid #c0d0ee;border-radius:3px}
+.rtbl-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.rtbl-table th{background:var(--gmat-dark);color:white;padding:8px 12px;text-align:left;font-size:12px}
+.rtbl-table td{padding:7px 12px;border-bottom:1px solid #ddd;vertical-align:middle}
+.rtbl-table tr:nth-child(even) td{background:#f9f9f9}.rtbl-table tr:hover td{background:#e8f4f8}.rtbl-table tr.bkm-row td{background:#fff8ee}
+.rtbl-q-link{color:#0066cc;text-decoration:underline;cursor:pointer;font-weight:bold;background:none;border:none;font-size:13.5px;font-family:Arial,sans-serif;padding:0}
+.rtbl-type{display:inline-block;padding:1px 6px;border-radius:2px;font-size:11px;font-weight:bold;text-transform:uppercase}
+.rtbl-type.cr{background:#e8e0ff;color:#5533aa}.rtbl-type.rc{background:#e0f5f5;color:#007a87}.rtbl-type.ps{background:#e8f8e8;color:#2e6e2e}.rtbl-type.ds{background:#e0f5f5;color:#007a87}
+.rtbl-footer{background:var(--gmat-dark);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:44px;gap:8px;flex-shrink:0}
+/* ── FINAL REVIEW ── */
+#rev{background:white;color:var(--gmat-text);font-family:Arial,sans-serif}
+.rev-header{background:var(--gmat-dark);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:44px;flex-shrink:0}
+.rev-section-bar{background:var(--gmat-teal);color:white;padding:5px 20px;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.rev-layout{display:grid;grid-template-columns:190px 1fr;flex:1;overflow:hidden}
+.rev-sidebar{border-right:1px solid var(--gmat-border);overflow-y:auto;background:#f9f9f9}
+.rev-sidebar-hdr{padding:9px 14px;background:var(--gmat-dark);color:white;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.08em}
+.rev-q-item{display:flex;align-items:center;gap:7px;padding:7px 12px;cursor:pointer;border-bottom:1px solid #e0e0e0;transition:background .12s;font-size:13px;color:var(--gmat-text)}
+.rev-q-item:hover{background:#e8f4f8}.rev-q-item.on{background:#cce8f5;font-weight:bold}
+.rev-q-num{font-weight:bold;width:20px;flex-shrink:0;font-size:13px}
+.rev-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.rev-dot.c{background:var(--gmat-green)}.rev-dot.w{background:#cc3333}.rev-dot.u{background:#aaa}
+.rev-main{overflow-y:auto;background:white}.rev-qpanel{padding:20px 28px}
+.rev-option{display:flex;align-items:flex-start;gap:12px;padding:7px 10px;border-radius:2px;margin-bottom:4px;font-size:14px;line-height:1.55;color:var(--gmat-text)}
+.rev-option.correct{background:#d4f0d4}.rev-option.incorrect{background:#ffd4d4}
+.rev-radio2{flex-shrink:0;width:16px;height:16px;border-radius:50%;border:2px solid #999;margin-top:2px;display:flex;align-items:center;justify-content:center;background:white}
+.rev-radio2.filled-g{border-color:var(--gmat-green)}.rev-radio2.filled-g::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--gmat-green)}
+.rev-radio2.filled-r{border-color:#cc3333}.rev-radio2.filled-r::after{content:'';width:8px;height:8px;border-radius:50%;background:#cc3333}
+.exp-toggle-btn{margin-top:14px;padding:5px 14px;background:var(--gmat-teal);color:white;border:none;border-radius:3px;font-size:13px;cursor:pointer;font-family:Arial,sans-serif}
+.exp-toggle-btn:hover{background:var(--gmat-teal2)}
+.exp-box{display:none;margin-top:10px;padding:12px 16px;background:#f5f5f5;border:1px solid #ddd;border-radius:3px;font-size:13px;line-height:1.6;color:#333}
+.exp-box.on{display:block}
+.exp-tag{font-size:10px;background:#d4f0d4;color:var(--gmat-green);border:1px solid #2e8b2e;border-radius:10px;padding:0px 5px;margin-left:4px}
+.divl{height:1px;background:#ddd;margin:14px 0}
+/* ── DARK UI SHARED ── */
+#dash,#menu-view,#subdash,#quant-setup,#ds-setup{background:radial-gradient(ellipse 60% 50% at 70% 20%,#7c6fcd14 0%,transparent 60%),var(--bg)}
+.top-nav{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:58px;background:var(--bg2);border-bottom:1px solid var(--b);flex-shrink:0}
+.brand{font-family:"Courier New",monospace;font-size:.82rem;color:var(--ac2);letter-spacing:.08em;text-transform:uppercase}
+.brand em{color:var(--t3);font-style:normal}
+.pool-bar{display:flex;align-items:center;gap:7px;font-family:"Courier New",monospace;font-size:.7rem;color:var(--t3)}
+.pool-dot{width:6px;height:6px;border-radius:50%;background:var(--gn);animation:bl 2s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.3}}
+.pool-dot.loading{background:var(--am)}.pool-dot.done{background:var(--gn);animation:none}
+.dbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;border:1px solid transparent;font-family:Arial,sans-serif;font-size:.875rem;font-weight:500;cursor:pointer;transition:all .16s;white-space:nowrap}
+.dbtn:active{transform:scale(.97)}.dbtn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+.dbtn-p{background:var(--ac);color:#fff;border-color:var(--ac);box-shadow:0 0 18px var(--gl)}.dbtn-p:hover{background:var(--ac2)}
+.dbtn-o{background:transparent;color:var(--t2);border-color:var(--b2)}.dbtn-o:hover{color:var(--t);border-color:var(--ac);background:var(--gl)}
+.dbtn-d{background:var(--rdb);color:var(--rd);border-color:var(--rdbr)}.dbtn-d:hover{background:var(--rd);color:#fff}
+.dbtn-teal{background:var(--gmat-teal);color:#fff;border-color:var(--gmat-teal2)}.dbtn-teal:hover{background:var(--gmat-teal2)}
+.sm{padding:5px 11px;font-size:.78rem}
+.wrap{max-width:960px;width:100%;margin:0 auto;padding:44px 28px;flex:1}
+.dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:34px}
+.sc{background:var(--bg2);border:1px solid var(--b);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--ac);opacity:0;transition:.16s}.sc:hover::before{opacity:1}
+.sl{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);font-family:"Courier New",monospace;margin-bottom:7px}
+.sv{font-size:1.85rem;font-weight:700;font-family:"Courier New",monospace;line-height:1}
+.sv.g{color:var(--gn)}.sv.a{color:var(--am)}.sv.c{color:var(--ac2)}
+.ss{font-size:.72rem;color:var(--t3);margin-top:3px}
+.sec{font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--t3);font-family:"Courier New",monospace;margin-bottom:14px}
+.empty{background:var(--bg2);border:1px dashed var(--b2);border-radius:12px;padding:52px 28px;text-align:center}
+.htw{background:var(--bg2);border:1px solid var(--b);border-radius:12px;overflow:hidden}
+table.dash-table{width:100%;border-collapse:collapse}
+table.dash-table thead tr{border-bottom:1px solid var(--b)}
+table.dash-table th{padding:11px 18px;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);font-family:"Courier New",monospace}
+table.dash-table tbody tr{border-bottom:1px solid var(--b);transition:background .14s}
+table.dash-table tbody tr:last-child{border-bottom:none}
+table.dash-table tbody tr:hover{background:var(--bg3)}
+table.dash-table td{padding:12px 18px;font-size:.875rem;color:var(--t2);vertical-align:middle}
+table.dash-table td:first-child{color:var(--t)}
+.sp{display:inline-flex;padding:3px 9px;border-radius:20px;font-family:"Courier New",monospace;font-size:.77rem;font-weight:500}
+.sp.hi{background:var(--gnb);color:var(--gn);border:1px solid var(--gnbr)}.sp.mi{background:var(--amb);color:var(--am);border:1px solid #f0a03044}.sp.lo{background:var(--rdb);color:var(--rd);border:1px solid var(--rdbr)}
+.ab{display:flex;align-items:center;gap:8px}.abt{flex:1;height:4px;background:var(--b);border-radius:9px;overflow:hidden;max-width:70px}.abf{height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ac),var(--gn))}
+/* ── MODALS ── */
+.mo{position:fixed;inset:0;background:#00000090;display:flex;align-items:center;justify-content:center;z-index:9999;opacity:0;pointer-events:none;transition:opacity .18s}
+.mo.on{opacity:1;pointer-events:all}
+.md{background:white;border:1px solid #ccc;border-radius:6px;padding:28px;max-width:420px;width:90%;transform:translateY(14px) scale(.97);transition:transform .2s;box-shadow:0 8px 40px #00000044;color:var(--gmat-text);font-family:Arial,sans-serif}
+.mo.on .md{transform:translateY(0) scale(1)}
+.mi2{font-size:2rem;margin-bottom:10px}
+.md h2{font-size:1.2rem;margin-bottom:8px;font-weight:bold}
+.md p{color:#444;font-size:.9rem;margin-bottom:20px;line-height:1.6}
+.ma{display:flex;gap:9px;justify-content:flex-end}
+.toast{position:fixed;bottom:20px;right:20px;background:#1a1a2e;border:1px solid #333;border-radius:6px;padding:10px 16px;font-size:.857rem;color:white;z-index:300;transform:translateY(60px);opacity:0;transition:all .25s;max-width:280px;font-family:Arial,sans-serif}
+.toast.on{transform:translateY(0);opacity:1}.toast.s{border-left:3px solid var(--gn)}.toast.e{border-left:3px solid var(--rd)}
+/* ── MAIN MENU ── */
+.menu-wrap{max-width:860px;width:100%;margin:0 auto;padding:52px 28px}
+.menu-title{font-family:Georgia,serif;font-size:2.4rem;font-weight:bold;margin-bottom:8px}
+.menu-sub{color:var(--t2);font-size:.95rem;margin-bottom:48px}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:32px}
+.menu-card{background:var(--bg2);border:1px solid var(--b);border-radius:16px;padding:28px 24px;cursor:pointer;transition:all .18s;position:relative;overflow:hidden}
+.menu-card:hover{border-color:var(--ac);transform:translateY(-2px);box-shadow:0 8px 32px #7c6fcd22}
+.menu-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;opacity:0;transition:.18s}
+.menu-card:hover::before{opacity:1}
+.menu-card.verbal::before{background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.menu-card.quant::before{background:linear-gradient(90deg,var(--gmat-teal),var(--gn))}
+.menu-card.ds::before{background:linear-gradient(90deg,var(--pu),#e892ff)}
+.menu-card.mock::before{background:linear-gradient(90deg,var(--am),var(--rd))}
+.menu-card-icon{font-size:2.2rem;margin-bottom:14px}
+.menu-card-title{font-size:1.15rem;font-weight:bold;margin-bottom:6px;font-family:Georgia,serif}
+.menu-card-desc{font-size:.83rem;color:var(--t2);line-height:1.55}
+.menu-card-meta{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.meta-tag{font-size:.72rem;font-family:"Courier New",monospace;padding:2px 8px;border-radius:20px;border:1px solid var(--b2);color:var(--t3)}
+/* ── SUB-DASHBOARD ── */
+.subdash-wrap{max-width:900px;width:100%;margin:0 auto;padding:40px 28px;flex:1;overflow-y:auto}
+.subdash-hero{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:32px;gap:20px;flex-wrap:wrap}
+.subdash-info h1{font-family:Georgia,serif;font-size:1.9rem;margin-bottom:6px}
+.subdash-info p{color:var(--t2);font-size:.88rem}
+/* ── SETUP SCREENS ── */
+.setup-wrap{max-width:720px;width:100%;margin:0 auto;padding:40px 28px;flex:1;overflow-y:auto}
+.setup-title{font-family:Georgia,serif;font-size:1.7rem;margin-bottom:6px}
+.setup-sub{color:var(--t2);font-size:.88rem;margin-bottom:28px}
+.topics-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px}
+.topic-check{background:var(--bg2);border:1px solid var(--b);border-radius:10px;padding:14px 16px;cursor:pointer;transition:all .15s;display:flex;align-items:flex-start;gap:12px}
+.topic-check:hover{border-color:var(--gmat-teal)}.topic-check.selected{border-color:var(--gmat-teal);background:#0099a808}
+.topic-check input[type=checkbox]{margin-top:2px;accent-color:var(--gmat-teal);width:15px;height:15px;flex-shrink:0;cursor:pointer}
+.topic-check-name{font-size:.9rem;font-weight:500;color:var(--t)}
+.topic-check-count{font-size:.75rem;color:var(--t3);font-family:"Courier New",monospace;margin-top:2px}
+.topic-check-weight{font-size:.72rem;color:var(--gmat-teal);margin-top:2px}
+.select-all-row{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:10px 16px;background:var(--bg3);border-radius:8px;border:1px solid var(--b)}
+.weighted-note{background:#0099a811;border:1px solid #0099a833;border-radius:8px;padding:12px 16px;font-size:.82rem;color:var(--t2);line-height:1.55;margin-bottom:20px}
+.weighted-note strong{color:var(--gmat-teal)}
+.setup-footer{display:flex;align-items:center;justify-content:space-between;margin-top:24px;padding-top:20px;border-top:1px solid var(--b)}
+.ds-count-row{display:flex;align-items:center;gap:16px;background:var(--bg3);border:1px solid var(--b);border-radius:10px;padding:18px 20px;margin-bottom:20px}
+.ds-count-input{width:80px;padding:8px 12px;border-radius:6px;border:1px solid var(--b2);background:var(--bg2);color:var(--t);font-size:1.1rem;font-family:"Courier New",monospace;text-align:center}
+.ds-count-input:focus{outline:none;border-color:var(--gmat-teal)}
+@media(max-width:700px){.dstats{grid-template-columns:repeat(2,1fr)}.rev-layout{grid-template-columns:1fr}.gmat-content.split{grid-template-columns:1fr}.menu-grid{grid-template-columns:1fr}.topics-grid{grid-template-columns:1fr}.subdash-hero{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<!-- MAIN MENU -->
+<div id="menu-view" class="view active">
+  <nav class="top-nav">
+    <div class="brand">GMAT<em>/</em>Focus Simulator</div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="pool-bar"><div class="pool-dot loading" id="pool-dot"></div><span id="pool-label">Loading…</span></div>
+      <button class="dbtn dbtn-o sm" onclick="App.dash()">📊 All Attempts</button>
+    </div>
+  </nav>
+  <div class="menu-wrap">
+    <div class="menu-title">GMAT Focus Simulator</div>
+    <div class="menu-sub">Demo version · Choose a practice mode below</div>
+    <div style="text-align:left;margin:-4px 0 24px;max-width:640px;font-size:.8rem;color:var(--t3,#888)">Short sections with a small set of sample questions so you can try the full exam experience: timer, pause, review screen, bookmarks, scoring and attempt history. The complete tool has larger question banks, topic-weighted quant and extra modes.</div>
+    <div class="menu-grid">
+      <div class="menu-card verbal" onclick="App.openSubDash('verbal')">
+        <div class="menu-card-icon">📖</div>
+        <div class="menu-card-title">Verbal Sectional</div>
+        <div class="menu-card-desc">Critical Reasoning &amp; Reading Comprehension. Full section simulation with timed conditions.</div>
+        <div class="menu-card-meta"><span class="meta-tag">8 Questions</span><span class="meta-tag">12 Minutes</span><span class="meta-tag">CR + RC</span></div>
+      </div>
+      <div class="menu-card quant" onclick="App.openSubDash('quant')">
+        <div class="menu-card-icon">🔢</div>
+        <div class="menu-card-title">Quant Sectional</div>
+        <div class="menu-card-desc">Problem Solving &amp; Data Sufficiency. Filter by topic or use GMAT Focus weighted distribution.</div>
+        <div class="menu-card-meta"><span class="meta-tag">10 Questions</span><span class="meta-tag">15 Minutes</span><span class="meta-tag">PS + DS</span></div>
+      </div>
+      <div class="menu-card ds" onclick="App.openSubDash('ds')">
+        <div class="menu-card-icon">⚖️</div>
+        <div class="menu-card-title">Data Sufficiency</div>
+        <div class="menu-card-desc">Timed practice focused exclusively on DS questions. Choose how many questions to attempt.</div>
+        <div class="menu-card-meta"><span class="meta-tag">Flexible Length</span><span class="meta-tag">2:15 per Q</span><span class="meta-tag">DS Only</span></div>
+      </div>
+      <div class="menu-card mock" onclick="App.openSubDash('mock')">
+        <div class="menu-card-icon">🎯</div>
+        <div class="menu-card-title">Full Mock Exam</div>
+        <div class="menu-card-desc">Quant + Verbal back-to-back with an optional 10-minute break. Closest to real exam conditions.</div>
+        <div class="menu-card-meta"><span class="meta-tag">Quant First</span><span class="meta-tag">Verbal Second</span><span class="meta-tag">~30 Minutes</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUB-DASHBOARD (shared for all modes) -->
+<div id="subdash" class="view">
+  <nav class="top-nav">
+    <div class="brand">GMAT<em>/</em>Focus Simulator</div>
+    <div style="display:flex;gap:10px">
+      <button class="dbtn dbtn-o sm" onclick="App.home()">← Menu</button>
+      <button class="dbtn dbtn-o sm" onclick="App.dash()">📊 All Attempts</button>
+    </div>
+  </nav>
+  <div class="subdash-wrap">
+    <div class="subdash-hero">
+      <div class="subdash-info">
+        <div style="font-size:2.5rem;margin-bottom:10px" id="subdash-icon">📖</div>
+        <h1 id="subdash-title">Verbal Practice</h1>
+        <p id="subdash-desc">CR + RC · 23 Questions · 45 min</p>
+      </div>
+      <button class="dbtn dbtn-teal" style="padding:12px 28px;font-size:.95rem" id="subdash-start-btn" onclick="">Start →</button>
+    </div>
+    <div class="dstats">
+      <div class="sc"><div class="sl">Attempts</div><div class="sv c" id="subdash-s1">0</div><div class="ss">this mode</div></div>
+      <div class="sc"><div class="sl">Best Score</div><div class="sv g" id="subdash-s2">—</div><div class="ss">highest accuracy</div></div>
+      <div class="sc"><div class="sl">Avg Accuracy</div><div class="sv a" id="subdash-s3">—</div><div class="ss">all attempts</div></div>
+      <div class="sc"><div class="sl">Last Attempt</div><div class="sv c" id="subdash-s4" style="font-size:1rem;padding-top:4px">—</div><div class="ss" id="subdash-s4b"></div></div>
+    </div>
+    <div class="sec">Attempt History</div>
+    <div id="subdash-history"></div>
+  </div>
+</div>
+
+<!-- QUANT TOPIC SETUP -->
+<div id="quant-setup" class="view">
+  <nav class="top-nav">
+    <div class="brand">GMAT<em>/</em>Quant Setup</div>
+    <button class="dbtn dbtn-o sm" onclick="App.openSubDash('quant')">← Back</button>
+  </nav>
+  <div class="setup-wrap">
+    <div class="setup-title">Build Your Quant Sectional</div>
+    <div class="setup-sub">Select topics to include. When all 9 are selected, questions follow GMAT Focus Edition weighted proportions.</div>
+    <div class="select-all-row">
+      <input type="checkbox" id="quant-topic-all" onchange="App.toggleAllTopics(this.checked)" style="accent-color:var(--gmat-teal);width:15px;height:15px;cursor:pointer">
+      <label for="quant-topic-all" style="font-size:.9rem;font-weight:bold;cursor:pointer;color:var(--t)">Select All Topics (Weighted GMAT FE Mode)</label>
+      <span style="margin-left:auto;font-size:.78rem;color:var(--t3)" id="quant-sel-count">0 of 9 selected</span>
+    </div>
+    <div id="quant-weighted-note" class="weighted-note" style="display:none">
+      <strong>GMAT Focus Weighted Mode active.</strong> Questions distributed using real GMAT Focus Edition proportions: Number Theory ~20%, Algebra ~18%, Percentages ~13%, Ratios ~10%, General Arithmetic ~10%, Statistics ~10%, Inequalities ~8%, P&amp;C + Probability ~7%, Coordinate Geometry ~5%.
+    </div>
+    <div class="topics-grid" id="quant-topics-grid"></div>
+    <div class="setup-footer">
+      <div style="font-size:.82rem;color:var(--t3)">21 questions · 45 minutes</div>
+      <button class="dbtn dbtn-teal" id="quant-start-btn" onclick="App.launchQuant()" disabled>Start Sectional →</button>
+    </div>
+  </div>
+</div>
+
+<!-- DS SETUP -->
+<div id="ds-setup" class="view">
+  <nav class="top-nav">
+    <div class="brand">GMAT<em>/</em>DS Setup</div>
+    <button class="dbtn dbtn-o sm" onclick="App.openSubDash('ds')">← Back</button>
+  </nav>
+  <div class="setup-wrap">
+    <div class="setup-title">Data Sufficiency Practice</div>
+    <div class="setup-sub">Choose how many DS questions you want in this session. Timer is set to 2 minutes 15 seconds per question.</div>
+    <div style="margin-bottom:28px">
+      <div style="font-size:.82rem;font-weight:bold;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px">Number of Questions</div>
+      <div class="ds-count-row">
+        <div>
+          <div style="font-size:.8rem;color:var(--t3);margin-bottom:6px">Questions (1–6)</div>
+          <input type="number" id="ds-q-count" class="ds-count-input" value="5" min="1" max="6" oninput="App.onDSCountChange()">
+        </div>
+        <div style="flex:1">
+          <div style="font-size:.8rem;color:var(--t3);margin-bottom:6px">Session Duration</div>
+          <div style="font-family:'Courier New',monospace;font-size:1.05rem;color:var(--gmat-teal);font-weight:bold" id="ds-time-display">45:00</div>
+        </div>
+        <div>
+          <div style="font-size:.8rem;color:var(--t3);margin-bottom:6px">Rate</div>
+          <div style="font-size:.85rem;color:var(--t2)">2:15 / question</div>
+        </div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--b);border-radius:8px;padding:12px 16px;font-size:.82rem;color:var(--t2);line-height:1.55;margin-top:8px">
+        Quick picks:
+        <button class="dbtn dbtn-o sm" style="margin-left:8px" onclick="$('ds-q-count').value=5;App.onDSCountChange()">5 Qs</button>
+        <button class="dbtn dbtn-o sm" style="margin-left:4px" onclick="$('ds-q-count').value=6;App.onDSCountChange()">6 Qs</button>
+      </div>
+    </div>
+    <div class="setup-footer">
+      <div style="font-size:.82rem;color:var(--t3)" id="ds-time-display2">20 questions · 45:00</div>
+      <button class="dbtn dbtn-teal" onclick="App.launchDS()">Start DS Practice →</button>
+    </div>
+  </div>
+</div>
+
+<!-- GLOBAL DASHBOARD -->
+<div id="dash" class="view">
+  <nav class="top-nav">
+    <div class="brand">GMAT<em>/</em>Focus Simulator</div>
+    <button class="dbtn dbtn-o sm" onclick="App.home()">← Menu</button>
+  </nav>
+  <div class="wrap">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:40px;gap:16px;flex-wrap:wrap">
+      <div><h1 style="font-family:Georgia,serif;font-size:2rem;margin-bottom:5px">Performance Dashboard</h1><p style="color:var(--t2);font-size:.9rem">All attempts across every mode</p></div>
+    </div>
+    <div class="dstats">
+      <div class="sc"><div class="sl">Total Attempts</div><div class="sv c" id="s1">0</div><div class="ss">all modes</div></div>
+      <div class="sc"><div class="sl">Best Accuracy</div><div class="sv g" id="s2">—</div><div class="ss">any attempt</div></div>
+      <div class="sc"><div class="sl">Avg Accuracy</div><div class="sv a" id="s3">—</div><div class="ss">all attempts</div></div>
+      <div class="sc"><div class="sl">Last Attempt</div><div class="sv c" id="s4" style="font-size:1rem;padding-top:4px">—</div><div class="ss" id="s4b"></div></div>
+    </div>
+    <div class="sec">Attempt History</div>
+    <div id="hw"></div>
+  </div>
+</div>
+
+<!-- TEST -->
+<div id="test" class="view">
+  <div class="gmat-header">
+    <div class="gmat-header-title">GMAT™ Focus Simulator <span id="test-section-label" style="font-weight:400;color:#ccc;margin-left:8px;font-size:14px"></span></div>
+    <div class="gmat-q-counter">
+      <svg width="16" height="13" viewBox="0 0 24 20" fill="none" stroke="white" stroke-width="2"><rect x="1" y="1" width="22" height="18" rx="2"/><line x1="1" y1="7" x2="23" y2="7"/></svg>
+      <span id="qn">1</span>&nbsp;of <span id="qn-total">21</span>
+    </div>
+  </div>
+  <div class="gmat-section-bar">
+    <span id="section-bar-label">Quantitative Reasoning</span>
+    <div class="gmat-timer-inline" id="timer-wrap">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+      <span id="tt">45:00</span>
+    </div>
+  </div>
+  <div class="gmat-content" id="gmat-content"></div>
+  <div class="gmat-footer">
+    <div class="gmat-footer-left">
+      <button class="gmat-btn gmat-btn-ghost" onclick="App.pause()">⏸ Pause</button>
+      <div class="gmat-progress-strip" id="prog-strip"></div>
+    </div>
+    <div class="gmat-footer-right">
+      <span id="next-hint" style="font-size:11px;color:#aaa;margin-right:6px;display:none">Select an option to continue</span>
+      <button class="gmat-btn gmat-btn-nav" onclick="App.next()" id="bn">Next &#9654;</button>
+      <button class="gmat-btn gmat-btn-primary" onclick="App.nextConfirm()" id="bn-confirm" style="display:none">Confirm &amp; Continue &#9654;</button>
+      <button class="gmat-btn" onclick="App.nextCancel()" id="bn-cancel" style="display:none;background:transparent;border:1px solid #ccc;color:#333">&#8592; Change Answer</button>
+      <button class="gmat-btn gmat-btn-primary" onclick="App.confirmSub()" id="submit-btn" style="display:none">Review &amp; Submit &#9654;</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOCK BREAK -->
+<div id="mock-break" class="view" style="align-items:center;justify-content:center">
+  <div style="text-align:center;max-width:480px;padding:48px 32px">
+    <div style="font-size:2.5rem;margin-bottom:16px">☕</div>
+    <div style="font-family:Georgia,serif;font-size:1.6rem;font-weight:bold;margin-bottom:12px;color:white">Optional Break</div>
+    <div style="color:#aaa;margin-bottom:28px;line-height:1.7;font-size:.9rem">You've completed the Quant section. Take up to 10 minutes before the Verbal section begins.</div>
+    <div style="font-family:'Courier New',monospace;font-size:3rem;font-weight:bold;color:var(--gmat-teal);margin-bottom:28px;letter-spacing:2px" id="break-timer">10:00</div>
+    <button style="display:inline-flex;align-items:center;gap:6px;padding:10px 28px;border-radius:8px;background:var(--gmat-teal);color:white;border:none;font-size:.95rem;font-weight:bold;cursor:pointer" onclick="App.endBreak()">Start Verbal Section →</button>
+  </div>
+</div>
+
+<!-- REVIEW TABLE -->
+<div id="review-table" class="view">
+  <div class="gmat-header">
+    <div class="gmat-header-title">GMAT™ Focus Simulator</div>
+    <div class="gmat-q-counter">Section Review</div>
+  </div>
+  <div class="gmat-section-bar" id="rtbl-section-bar" style="flex-shrink:0">Question Review</div>
+  <div class="rtbl-body">
+    <p class="rtbl-intro">You may return to any question to review or change your answer. Maximum <strong>3 answer changes</strong> remaining.</p>
+    <div class="rtbl-changes">Answer changes remaining: <strong id="rtbl-chg-disp">3</strong> of 3 &nbsp;|&nbsp; <span style="color:#cc7700">🔖 = Bookmarked</span></div>
+    <table class="rtbl-table">
+      <thead><tr><th style="width:44px">#</th><th style="width:32px">🔖</th><th style="width:60px">Type</th><th>Question (preview)</th><th style="width:72px">Answer</th></tr></thead>
+      <tbody id="rtbl-body"></tbody>
+    </table>
+  </div>
+  <div class="rtbl-footer">
+    <button class="gmat-btn gmat-btn-ghost" onclick="App.goBackToTest()" style="font-size:12px">&#9664; Back to Last Question</button>
+    <button class="gmat-btn gmat-btn-primary" onclick="App.finalSubmit()">Submit Section &#9654;</button>
+  </div>
+</div>
+
+<!-- FINAL REVIEW -->
+<div id="rev" class="view">
+  <div class="rev-header">
+    <div class="gmat-header-title" style="color:white;font-size:15px;font-weight:bold">GMAT™ Focus Simulator</div>
+    <button class="gmat-btn gmat-btn-ghost" onclick="App.backFromReview()">&#9664; Back</button>
+  </div>
+  <div class="rev-section-bar">
+    <span id="rev-section-title">Score Report</span>
+    <span id="rev-score-inline" style="font-size:13px;font-weight:normal"></span>
+  </div>
+  <div class="rev-layout" style="flex:1;overflow:hidden">
+    <div class="rev-sidebar">
+      <div class="rev-sidebar-hdr">Questions</div>
+      <div id="rev-qlist"></div>
+    </div>
+    <div class="rev-main" id="rev-main"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="mo" id="msub"><div class="md">
+  <div class="mi2">📋</div><h2>End Section?</h2>
+  <p>You have answered <strong id="mans">0</strong> of <span id="mans-total">21</span> questions. You'll see a review screen where you can make up to 3 answer changes.</p>
+  <div class="ma">
+    <button class="gmat-btn" style="background:transparent;color:#333;border:1px solid #ccc" onclick="Mc('msub')">Keep Going</button>
+    <button class="gmat-btn gmat-btn-primary" onclick="App.goToReviewTable()">Review Answers &#9654;</button>
+  </div>
+</div></div>
+
+<div class="mo" id="mtime"><div class="md">
+  <div class="mi2">⏰</div><h2>Time's Up!</h2>
+  <p>The section time has ended. You will now see the review screen.</p>
+  <div class="ma"><button class="gmat-btn gmat-btn-primary" onclick="App.goToReviewTable()">Review Answers &#9654;</button></div>
+</div></div>
+
+<div class="mo" id="mpause"><div class="md">
+  <div class="mi2">⏸</div><h2>Section Paused</h2>
+  <p>Timer paused. Resume when ready, or exit to discard this session.</p>
+  <div class="ma">
+    <button class="gmat-btn" style="background:#cc2222;color:white;border:none" onclick="App.confirmExit()">Exit Session</button>
+    <button class="gmat-btn gmat-btn-primary" onclick="App.resume()">Resume &#9654;</button>
+  </div>
+</div></div>
+
+<div class="mo" id="mexit"><div class="md">
+  <div class="mi2">🚪</div><h2>Exit Session?</h2>
+  <p>This session will be <strong>discarded</strong> — no score will be saved and all questions in this session will return to the available pool for future attempts.</p>
+  <div class="ma">
+    <button class="gmat-btn" style="background:transparent;color:#333;border:1px solid #ccc" onclick="Mc('mexit');App.resume()">Cancel</button>
+    <button class="gmat-btn" style="background:#cc2222;color:white;border:none" onclick="App.doExit()">Exit &amp; Discard</button>
+  </div>
+</div></div>
+
+<div class="mo" id="mdel"><div class="md">
+  <div class="mi2">🗑️</div><h2>Delete Attempt?</h2>
+  <p>This attempt will be permanently removed from your history.</p>
+  <div class="ma">
+    <button class="gmat-btn" style="background:transparent;color:#333;border:1px solid #ccc" onclick="Mc('mdel')">Cancel</button>
+    <button class="gmat-btn" style="background:#cc3333;color:white;border-color:#aa1111" onclick="App.del()">Delete</button>
+  </div>
+</div></div>
+
+
+<div class="mo" id="mmock-break-confirm"><div class="md">
+  <div class="mi2">☕</div><h2>Take a Break?</h2>
+  <p>Quant section complete! Verbal is next. Take an optional 10-minute break?</p>
+  <div class="ma">
+    <button class="gmat-btn" style="background:transparent;color:#333;border:1px solid #ccc" onclick="Mc('mmock-break-confirm');App.endBreak()">Skip Break</button>
+    <button class="gmat-btn gmat-btn-primary" onclick="App.takeBreak()">☕ Take a Break</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="demo_bank.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
